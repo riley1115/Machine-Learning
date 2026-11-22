@@ -1,0 +1,41 @@
+export type Method = 'cash' | 'gcash' | 'maya' | 'bdo' | 'gotyme';
+export type Severity = 'info' | 'warning' | 'critical';
+export type ReviewStatus = 'pending' | 'resolved' | 'confirmed_issue';
+export type ClosingStatus = 'balanced' | 'shortage' | 'overage' | 'awaiting_count' | 'awaiting_balance' | 'pending';
+export type Filter = { start: string; end: string; booth: string | null; event: string | null };
+export type Option = { id: string; name: string };
+export type WindowShare = { hour: number; count: number; share: number };
+export type Daily = { date: string; net_centavos: number; activity: boolean; flagged: boolean; history: 'scored' | 'insufficient_history' | 'constant_baseline' };
+export type Metric = { id: string; name: string; value: number; share: number | null };
+export type Amounts = { expected_centavos: number | null; actual_centavos: number | null; variance_centavos: number | null };
+export type StatementException = Amounts & { kind: string; reference: string | null; source_id: string };
+export type Closing = Amounts & {
+  id: string; method: Method; booth: string | null; occurred_at: string; starts_at: string; ends_at: string | null;
+  variance_percent: number | null; status: ClosingStatus; severity: Severity | null; ml_score: number | null;
+  breakdown: Record<string, number>; balance_source: 'statement' | 'manual' | null;
+  statement_checked: boolean; exceptions: StatementException[];
+};
+export type Alert = Amounts & {
+  key: string; kind: string; severity: Severity; status: ReviewStatus;
+  occurred_at: string; booths: string[]; employee: string | null; method: Method | null;
+  source_id: string | null; reason: string; variance_percent: number | null;
+  reviewer: string | null; reviewed_at: string | null; notes: string | null;
+  repeated: boolean; ml_score: number | null; z_score: number | null; detector_version: string;
+  reference?: string | null;
+};
+export type GroupedVariance = Amounts & { name: string };
+export type DashboardData = {
+  filters: Filter; available: Pick<Filter, 'start' | 'end'>;
+  options: { booths: Option[]; events: Option[] };
+  source: 'demo' | 'live'; has_data: boolean; review_enabled: boolean;
+  kpi: { revenue_centavos: number; previous_revenue_centavos: number; paid_sessions: number; previous_paid_sessions: number;
+    peak: WindowShare | null; cash_discrepancies: number; cash_severity: Partial<Record<Severity, number>> };
+  daily: Daily[]; windows: WindowShare[]; heatmap: number[][];
+  cash_recent: Closing[]; closings: Closing[];
+  revenue_by_booth: Metric[]; revenue_by_event: Metric[]; sessions_by_booth: Metric[]; popular_packages: Metric[];
+  session_variance: { expected_centavos: number; actual_centavos: number; by_booth: GroupedVariance[];
+    by_employee: GroupedVariance[]; flagged: Alert[] };
+  anomaly_stats: { by_type: Record<string, number>; by_severity: Record<string, number>; by_status: Record<string, number>;
+    scored: number; insufficient_history: number };
+  alerts: Alert[];
+};

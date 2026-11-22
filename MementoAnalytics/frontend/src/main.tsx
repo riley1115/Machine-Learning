@@ -1,0 +1,14 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import { App } from './App';
+import './styles.css';
+
+if (window.location.pathname !== '/analytics') {
+  window.history.replaceState(null, '', '/analytics' + window.location.search);
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

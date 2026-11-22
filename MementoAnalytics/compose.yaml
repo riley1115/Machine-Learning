@@ -1,0 +1,63 @@
+name: memento-analytics
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-memento}
+      POSTGRES_USER: ${POSTGRES_USER:-memento}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-memento}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5547}:5432"
+    volumes:
+      - memento-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-memento} -d ${POSTGRES_DB:-memento}"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./backend
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-memento}
+      POSTGRES_USER: ${POSTGRES_USER:-memento}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-memento}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      MEMENTO_SOURCE: ${MEMENTO_SOURCE:-demo}
+      MEMENTO_REVIEW_TOKEN: ${MEMENTO_REVIEW_TOKEN:-}
+      MEMENTO_REVIEWER: ${MEMENTO_REVIEWER:-Local reviewer}
+      MEMENTO_TOLERANCE_CENTAVOS: ${MEMENTO_TOLERANCE_CENTAVOS:-100}
+      MEMENTO_WARNING_CENTAVOS: ${MEMENTO_WARNING_CENTAVOS:-2500}
+      MEMENTO_CRITICAL_CENTAVOS: ${MEMENTO_CRITICAL_CENTAVOS:-15000}
+      MEMENTO_REPEAT_DAYS: ${MEMENTO_REPEAT_DAYS:-7}
+      MEMENTO_ML_MIN_HISTORY: ${MEMENTO_ML_MIN_HISTORY:-10}
+      MEMENTO_Z_THRESHOLD: ${MEMENTO_Z_THRESHOLD:-2.5}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${API_PORT:-8017}:8000"
+    volumes:
+      - ./backend:/app
+      - ./samples:/samples:ro
+    command: sh -c "alembic upgrade head && exec uvicorn memento.api:app --host 0.0.0.0 --port 8000 --reload"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  web:
+    build: ./frontend
+    environment:
+      API_TARGET: http://api:8000
+      BROWSER: none
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5177}:5173"
+    volumes:
+      - ./frontend/src:/app/src
+    command: npm run dev -- --host 0.0.0.0
+volumes:
+  memento-data:
