@@ -1,0 +1,12 @@
+**
+!frontend/
+!frontend/src/
+!frontend/src/**
+!smartbooth/
+!smartbooth/Frontend/
+!smartbooth/Frontend/**
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/.DS_Store

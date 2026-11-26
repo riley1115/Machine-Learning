@@ -26,6 +26,21 @@ def available_dates(batch: ImportBatch) -> tuple[date, date]:
     return (min(days), max(days)) if days else (today, today)
 
 
+def resolve_filters(batch: ImportBatch, start: date | None, end: date | None,
+                    booth: str | None, event: str | None) -> tuple[date, date]:
+    if booth and booth not in {item.id for item in batch.booths}:
+        raise ValueError("Unknown booth")
+    if event and event not in {item.id for item in batch.events}:
+        raise ValueError("Unknown event")
+    end = end or available_dates(batch)[1]
+    if end.year < 1901:
+        raise ValueError("Choose a date on or after 1901.")
+    start = start or end - timedelta(days=6)
+    if start > end or (end - start).days >= 366 or start.year < 1901:
+        raise ValueError("Choose a valid date range of up to 366 days.")
+    return start, end
+
+
 def describe_alert(row: Alert, booths, employees):
     data = dict(row.detail)
     data["booths"] = [booths.get(key, key) for key in data["booth_ids"]]

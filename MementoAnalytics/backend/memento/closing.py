@@ -62,7 +62,8 @@ def sales_and_refunds(entries: list[Entry]) -> dict[str, int]:
 def cash_closings(batch: ImportBatch, revenue: Revenue) -> list[Closing]:
     entries_by_shift = defaultdict(list)
     for entry in revenue.entries:
-        entries_by_shift[entry.item.shift_id].append(entry)
+        if entry.item.shift_id is not None:
+            entries_by_shift[entry.item.shift_id].append(entry)
     sessions_by_booth = defaultdict(list)
     for session in batch.sessions:
         sessions_by_booth[session.booth_id].append(session)

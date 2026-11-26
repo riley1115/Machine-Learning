@@ -5,10 +5,11 @@ import { count, label, manilaTime, methods, money } from './format';
 import type { Alert, Closing, DashboardData, GroupedVariance, Method } from './types';
 import { Badge, Panel, Table, Variance } from './ui';
 
-export function CashTable({ rows, select }: { rows: Closing[]; select: (row: Closing) => void }) {
+export function CashTable({ rows, closings, select }: { rows: Closing[]; closings?: Closing[]; select: (row: Closing) => void }) {
   const discrepancies = rows.filter((row) => row.variance_centavos !== null).length;
+  const hasCashCounts = closings?.some((row) => row.actual_centavos !== null) ?? true;
   return <Panel title="Cash discrepancies" description="Counted cash compared with the shift balance" className="cash-card"
-    side={<span className="badge">{count(discrepancies)} {discrepancies === 1 ? 'discrepancy' : 'discrepancies'}</span>}>
+    side={hasCashCounts && <span className="badge">{count(discrepancies)} {discrepancies === 1 ? 'discrepancy' : 'discrepancies'}</span>}>
     {rows.length ? <Table caption="Cash discrepancies by shift" headers={['Booth', 'Shift closing (PHT)', 'Expected cash', 'Actual cash', 'Variance', 'Severity']}
       className="cash-table">
       {rows.map((row) => <tr key={row.id}>
@@ -18,7 +19,7 @@ export function CashTable({ rows, select }: { rows: Closing[]; select: (row: Clo
         <td><Variance value={row.variance_centavos} describe /></td>
         <td>{row.severity ? <Badge value={row.severity} /> : '—'}</td>
       </tr>)}
-    </Table> : <p className="empty-state">No cash discrepancies in this range.</p>}
+    </Table> : <p className="empty-state">{closings?.length === 0 ? 'No cash closing data for this range.' : 'No cash discrepancies in this range.'}</p>}
   </Panel>;
 }
 
@@ -92,7 +93,7 @@ export function AnomalyStats({ stats }: { stats: DashboardData['anomaly_stats'] 
   </Panel>;
 }
 
-export function Anomalies({ rows, inspect }: { rows: Alert[]; inspect: (alert: Alert) => void }) {
+export function Anomalies({ rows, inspect, reviewEnabled }: { rows: Alert[]; inspect: (alert: Alert) => void; reviewEnabled: boolean }) {
   return <Panel title="Anomalies" description="Prioritized by severity and Isolation Forest score where available">
     {rows.length ? <Table caption="Anomaly alerts and review status" className="long-table"
       headers={['Alert', 'Booth / channel', 'Occurred (PHT)', 'Variance', 'Severity', 'Review status', '']}>
@@ -101,7 +102,7 @@ export function Anomalies({ rows, inspect }: { rows: Alert[]; inspect: (alert: A
         <td>{item.method && item.method !== 'cash' ? methods[item.method] : item.booths.join(', ') || '—'}</td>
         <td>{manilaTime(item.occurred_at)}</td><td><Variance value={item.variance_centavos} /></td>
         <td><Badge value={item.severity} /></td><td><Badge value={item.status} /></td>
-        <td><button className="text-button" onClick={() => inspect(item)} aria-label={`View or review ${label(item.kind)}`}>Details</button></td>
+        <td><button className="text-button" onClick={() => inspect(item)} aria-label={`${reviewEnabled ? 'View or review' : 'View'} ${label(item.kind)}`}>Details</button></td>
       </tr>)}
     </Table> : <p className="empty-state">No anomalies for these filters.</p>}
   </Panel>;

@@ -44,7 +44,12 @@ def check_periods(records, group):
 
 
 def validate_graph(batch: ImportBatch):
-    index = {kind: {item.id: item for item in getattr(batch, kind)} for kind in ImportBatch.model_fields}
+    index = {}
+    for kind in ImportBatch.model_fields:
+        records = getattr(batch, kind)
+        index[kind] = {item.id: item for item in records}
+        if len(index[kind]) != len(records):
+            raise ValueError(f"{kind} has duplicate IDs")
     check_periods(batch.shifts, lambda shift: shift.booth_id)
     check_periods(batch.channel_periods, lambda period: period.method)
     for session in batch.sessions:
@@ -63,8 +68,9 @@ def validate_graph(batch: ImportBatch):
     for item in [*batch.payments, *batch.refunds]:
         path = f"transaction {item.id}"
         session = require(index["sessions"], item.session_id, path)
-        shift = require(index["shifts"], item.shift_id, path)
-        require_time(item.occurred_at, shift, path)
+        if item.shift_id is not None:
+            shift = require(index["shifts"], item.shift_id, path)
+            require_time(item.occurred_at, shift, path)
         if item.occurred_at < session.recorded_at:
             raise ValueError(f"{path} predates session {session.id}")
     for refund in batch.refunds:

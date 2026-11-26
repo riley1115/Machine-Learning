@@ -5,7 +5,7 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import { App } from './App';
-import './styles.css';
+import './standalone.css';
 
 if (window.location.pathname !== '/analytics') {
   window.history.replaceState(null, '', '/analytics' + window.location.search);

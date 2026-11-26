@@ -1,0 +1,69 @@
+name: smartbooth-analytics
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: smartbooth
+      MYSQL_USER: smartbooth
+      MYSQL_PASSWORD: ${SMARTBOOTH_DB_PASSWORD:?Run sh dev.sh to create local settings}
+      MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+    volumes:
+      - smartbooth-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD, mysqladmin, ping, -h, 127.0.0.1, --silent]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  analytics:
+    build: ../backend
+    command: [uvicorn, 'memento.smartbooth_api:app', --host, 0.0.0.0, --port, '8000']
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./Backend
+    environment:
+      DB_URL: jdbc:mysql://db:3306/smartbooth?allowPublicKeyRetrieval=true&useSSL=false
+      DB_USERNAME: smartbooth
+      DB_PASSWORD: ${SMARTBOOTH_DB_PASSWORD:?Run sh dev.sh to create local settings}
+      JWT_SECRET: ${JWT_SECRET:?Run sh dev.sh to create local settings}
+      SMARTBOOTH_ADMIN_PASSWORD: ${SMARTBOOTH_ADMIN_PASSWORD:?Run sh dev.sh to create local settings}
+      SMARTBOOTH_ANALYTICS_URL: http://analytics:8000
+      SMARTBOOTH_POS_TIME_ZONE: ${SMARTBOOTH_POS_TIME_ZONE:-Asia/Manila}
+      TZ: ${SMARTBOOTH_POS_TIME_ZONE:-Asia/Manila}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, bash, -ec, 'exec 3<>/dev/tcp/127.0.0.1/8080']
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: smartbooth/Frontend/Dockerfile
+    environment:
+      VITE_API_BASE_URL: /api
+      VITE_API_PROXY_TARGET: http://backend:8080
+    ports:
+      - "127.0.0.1:${SMARTBOOTH_WEB_PORT:-5180}:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+      analytics:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:5173/').then(response => process.exit(response.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  smartbooth-data:

@@ -2,6 +2,8 @@
 
 Memento serves the `/analytics` page on React, TypeScript, Vite, and Recharts. FastAPI reads PostgreSQL via SQLAlchemy. Alembic manages the schema, and the Python CLI imports POS records and reconciles them. The sidebar shows the reference navigation and account. Analytics is the interactive route.
 
+The [SmartBooth app](smartbooth/README.md) uses this analytics engine and dashboard for completed POS sessions. To run it from the repository root in VS Code, choose **Tasks: Run Task → Run SmartBooth with Analytics**.
+
 ## Start locally
 
 From the `MementoAnalytics` folder, run these commands with Docker Compose.

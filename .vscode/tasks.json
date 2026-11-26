@@ -1,0 +1,15 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Run SmartBooth with Analytics",
+            "type": "process",
+            "command": "sh",
+            "args": ["dev.sh"],
+            "options": {
+                "cwd": "${workspaceFolder}/MementoAnalytics/smartbooth"
+            },
+            "problemMatcher": []
+        }
+    ]
+}

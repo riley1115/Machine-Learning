@@ -1,12 +1,12 @@
 import hmac
 import os
-from datetime import date, timedelta
+from datetime import date
 from typing import Annotated
 
 from fastapi import FastAPI, Header, HTTPException, Response
 from sqlalchemy import select, text
 
-from .dashboard import available_dates, dashboard
+from .dashboard import dashboard, resolve_filters
 from .db import Alert, SessionLocal
 from .importer import read_current
 from .review import Review, record_review
@@ -29,17 +29,10 @@ def analytics(response: Response, start: date | None = None, end: date | None = 
     with SessionLocal() as db:
         db.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"))
         batch = read_current(db)
-        if booth and booth not in {item.id for item in batch.booths}:
-            raise HTTPException(422, "Unknown booth")
-        if event and event not in {item.id for item in batch.events}:
-            raise HTTPException(422, "Unknown event")
-        _, latest = available_dates(batch)
-        end = end or latest
-        if end.year < 1901:
-            raise HTTPException(422, "Choose a date on or after 1901.")
-        start = start or end - timedelta(days=6)
-        if start > end or (end - start).days >= 366 or start.year < 1901:
-            raise HTTPException(422, "Choose a valid date range of up to 366 days.")
+        try:
+            start, end = resolve_filters(batch, start, end, booth, event)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
         alerts = list(db.scalars(select(Alert).where(Alert.active.is_(True), Alert.report_date.between(start, end))))
         source = os.getenv("MEMENTO_SOURCE", "demo")
         return dashboard(batch, alerts, settings(), start, end, booth or None, event or None,
